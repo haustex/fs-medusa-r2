@@ -44,3 +44,9 @@ This host also runs the **hauskayu.com production store**.
 ## Backlog
 
 - Dashboard widget with bucket usage (needs the Cloudflare API, a different token than the S3 pair).
+- Slugify the file name in `buildObjectKey` (lib/file-key.ts): lowercase, spaces/underscores → `-`, strip
+  accents and anything outside `[a-z0-9.-]`, collapse repeated dashes; keep the ULID suffix and the extension.
+  Today the original name is kept as-is, so an upload named "kels- mangkuk kayu jati.webp" becomes the key
+  `kels-%20mangkuk-kayu-jati-<ulid>.webp` (hauskayu, 17 Nov 2026). New uploads only: existing keys/URLs stay
+  (they are referenced by products and alt texts keyed by URL). Opt-out option `slugify: false` for stores that
+  want the raw name; presigned keys (`buildPresignedKey`) unchanged.
