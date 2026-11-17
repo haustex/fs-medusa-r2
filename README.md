@@ -181,7 +181,7 @@ Open **Settings → Cloudflare R2** in the Admin:
 | Bucket | Where public files live. |
 | Public URL | `https://pub-….r2.dev` or your custom domain. Without it public files get temporary presigned links and a warning is logged. |
 | Public URL template | Optional. `{public_url}` and `{key}` placeholders, e.g. `{public_url}/cdn-cgi/image/format=auto,quality=85/{key}` for [Cloudflare Image Transformations](https://developers.cloudflare.com/images/transform-images/transform-via-url/) on a custom domain. Empty: `{public_url}/{key}`. |
-| Folder (prefix) | Optional folder inside the bucket. Keys look like `<prefix>/<name>-<ulid>.<ext>`. |
+| Folder (prefix) | Optional folder inside the bucket. Keys look like `<prefix>/<slug>-<ulid>.<ext>`: the file name slugified (lowercase, accents stripped, spaces and underscores → `-`), a ULID, the extension. `slugify: false` in the provider options keeps the original name. |
 | Private bucket | Bucket for files Medusa marks private. **Empty: private files are rejected** (never stored in the public bucket). |
 | Cache-Control | Stored with every public upload. Default `public, max-age=31536000, immutable` (keys are unique). Private objects always get `private, no-store`. |
 | Download / upload links | Lifetime of presigned links in seconds, 60 to 604800 (7 days, the SigV4 maximum). |
@@ -208,6 +208,7 @@ Lookup order for every value: Admin → provider `options` → environment:
 | – | `max_file_size` | Largest upload in bytes (buffers and streams); default unlimited |
 | – | `max_attempts`, `connection_timeout_ms`, `request_timeout_ms` | Retry/timeout tuning (defaults 4, 5000, 30000). Only 5xx, 429 and network errors are retried. |
 | – | `settings_cache_ttl_ms` | How long a process caches the settings (default 60000) |
+| – | `slugify` | `false` keeps the original file name in new keys instead of the slug (default `true`; existing objects are never renamed) |
 | `R2_ENCRYPTION_KEY` | – | 64 hex chars (`openssl rand -hex 32`). Needed to store credentials in the Admin. Back it up with the database. |
 
 Settings saved in the Admin reach the other Medusa processes (worker) through the `r2.settings.updated` event and

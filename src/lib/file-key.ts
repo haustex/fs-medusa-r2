@@ -27,17 +27,44 @@ export function sanitizeFilePath(filePath: string): string {
 }
 
 /**
+ * URL-safe form of one path segment: accents stripped (NFKD, combining marks
+ * dropped: "ñ" → "n", "é" → "e"), lowercase, every run of spaces, underscores
+ * or other characters outside `a-z 0-9 . -` becomes one dash, dashes and dots
+ * trimmed at both ends. Characters without a Latin base (日本, emoji) vanish;
+ * a segment left empty becomes "file" so the key still has a name.
+ */
+export function slugifySegment(segment: string, fallback = "file"): string {
+  const slug = segment
+    .normalize("NFKD")
+    .replace(/\p{M}+/gu, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9.-]+/g, "-")
+    .replace(/-{2,}/g, "-")
+    .replace(/\.{2,}/g, ".")
+    .replace(/^[-.]+|[-.]+$/g, "")
+  return slug || fallback
+}
+
+/**
  * Object key for an upload: `<prefix><dir/><name>-<ulid><ext>`. The ULID makes
  * the key unique and unguessable, so a public bucket never serves a file by
- * guessing its original name.
+ * guessing its original name. With `slugify` (the default) the directory
+ * segments, the name and the extension are slugified ("Kels Mangkuk.WEBP" →
+ * "kels-mangkuk-<ulid>.webp"), so public URLs carry no `%20` or accents;
+ * `slugify: false` keeps the original name as it was before 0.2.4.
  */
-export function buildObjectKey(prefix: string, filename: string, id: string = ulid()): string | null {
+export function buildObjectKey(prefix: string, filename: string, id: string = ulid(), slugify = true): string | null {
   const sanitized = sanitizeFilePath(filename)
   if (!sanitized) {
     return null
   }
   const parsed = path.posix.parse(sanitized)
-  return `${prefix}${parsed.dir ? `${parsed.dir}/` : ""}${parsed.name}-${id}${parsed.ext}`
+  if (!slugify) {
+    return `${prefix}${parsed.dir ? `${parsed.dir}/` : ""}${parsed.name}-${id}${parsed.ext}`
+  }
+  const dir = parsed.dir ? `${parsed.dir.split("/").map((d) => slugifySegment(d)).join("/")}/` : ""
+  const ext = parsed.ext ? `.${slugifySegment(parsed.ext.slice(1), "")}`.replace(/^\.$/, "") : ""
+  return `${prefix}${dir}${slugifySegment(parsed.name)}-${id}${ext}`
 }
 
 /** Key for a presigned upload: the sanitized filename under the prefix, exactly as the caller named it. */

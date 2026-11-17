@@ -454,7 +454,7 @@ async function checks() {
   console.log("\nUploads through the Admin API (no restart)")
   r = await api("POST", "/admin/uploads", { headers: admin, raw: multipart([{ name: "talenan jati.png", type: "image/png", content: PNG }]) })
   const up = r.json.files?.[0]
-  check("upload succeeds and returns the public URL", r.status === 200 && up && up.url.startsWith(`${S3.publicUrl}/${encodeKey(P)}medusa/talenan%20jati-`) && up.url.endsWith(".png") && up.id.startsWith(`${P}medusa/talenan jati-`), r.json)
+  check("upload succeeds and returns the public URL (slugified key)", r.status === 200 && up && up.url.startsWith(`${S3.publicUrl}/${encodeKey(P)}medusa/talenan-jati-`) && up.url.endsWith(".png") && up.id.startsWith(`${P}medusa/talenan-jati-`), r.json)
   let res = await fetch(up.url)
   check("the public URL serves the exact bytes with the Cache-Control header", res.status === 200 && Buffer.from(await res.arrayBuffer()).equals(PNG) && res.headers.get("cache-control") === "public, max-age=600" && res.headers.get("content-type") === "image/png", { status: res.status, cc: res.headers.get("cache-control") })
   check("object lives in the public bucket", await objectExists(S3.bucket, up.id))
@@ -477,7 +477,7 @@ async function checks() {
   r = await api("POST", "/admin/uploads", { headers: admin, raw: multipart([{ name: odd, type: "image/png", content: PNG }]) })
   const oddFile = r.json.files?.[0]
   res = oddFile ? await fetch(oddFile.url) : null
-  check("unicode / space / # file names round-trip through the key and the public URL", r.status === 200 && oddFile.id.startsWith(`${P}medusa/Talenan Jati #1 – ukuran 30×20 (tes) ñ 日本-`) && res.status === 200 && Buffer.from(await res.arrayBuffer()).equals(PNG) && (await objectExists(S3.bucket, oddFile.id)), { id: oddFile?.id, url: oddFile?.url, status: res?.status })
+  check("unicode / space / # file names are slugified in the key (lowercase, accents stripped, dashes) and the file round-trips through the public URL", r.status === 200 && oddFile.id.startsWith(`${P}medusa/talenan-jati-1-ukuran-30-20-tes-n-`) && oddFile.id.endsWith(".png") && res.status === 200 && Buffer.from(await res.arrayBuffer()).equals(PNG) && (await objectExists(S3.bucket, oddFile.id)), { id: oddFile?.id, url: oddFile?.url, status: res?.status })
 
   const big = Buffer.alloc(12 * 1024 * 1024)
   for (let i = 0; i < big.length; i += 4096) big.writeUInt32LE(i, i)

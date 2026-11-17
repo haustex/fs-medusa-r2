@@ -5,6 +5,19 @@ All notable changes to `medusa-storage-r2`. The format follows
 
 ## [Unreleased]
 
+## [0.2.4] - 2026-11-17
+
+### Changed
+
+- New uploads get a slugified name in the object key: lowercase, accents stripped (NFKD), spaces, underscores and
+  other characters outside `a-z 0-9 . -` collapsed to one dash, extension lowercased; the ULID suffix stays, so
+  `Kels- Mangkuk Kayu Jati.WEBP` becomes `kels-mangkuk-kayu-jati-<ulid>.webp` and public URLs carry no `%20` or
+  percent-encoded accents. Directory segments of a path are slugified the same way; a name with no Latin letters
+  (`日本.png`) becomes `file-<ulid>.png`. The original file name is still stored in the object's
+  `original-filename` metadata. Existing objects and their URLs are untouched; presigned upload keys and the
+  `migrate-to-r2` script (names unchanged so a URL maps to one key) are not slugified.
+- Provider option `slugify: false` restores the previous behaviour (the original name in the key).
+
 ## [0.2.3] - 2026-11-12
 
 ### Fixed

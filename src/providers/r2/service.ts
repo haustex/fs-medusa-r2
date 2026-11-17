@@ -81,6 +81,9 @@ export default class R2FileProviderService extends AbstractFileProviderService {
         throw new MedusaError(MedusaError.Types.INVALID_DATA, `medusa-storage-r2: ${field} must be a positive number`)
       }
     }
+    if (options.slugify !== undefined && typeof options.slugify !== "boolean") {
+      throw new MedusaError(MedusaError.Types.INVALID_DATA, "medusa-storage-r2: slugify must be true or false")
+    }
     if (options.public_url_template !== undefined) {
       const t = options.public_url_template
       if (typeof t !== "string" || !t.includes("{key}")) {
@@ -178,7 +181,7 @@ export default class R2FileProviderService extends AbstractFileProviderService {
     }
     const settings = await this.settings()
     const bucket = this.bucketFor(settings, file.access)
-    const key = buildObjectKey(settings.prefix, file.filename)
+    const key = buildObjectKey(settings.prefix, file.filename, undefined, this.options_.slugify !== false)
     if (!key) {
       throw new MedusaError(MedusaError.Types.INVALID_DATA, `Invalid filename: ${file.filename}`)
     }
@@ -210,7 +213,7 @@ export default class R2FileProviderService extends AbstractFileProviderService {
     }
     const settings = await this.settings()
     const bucket = this.bucketFor(settings, fileData.access)
-    const key = buildObjectKey(settings.prefix, fileData.filename)
+    const key = buildObjectKey(settings.prefix, fileData.filename, undefined, this.options_.slugify !== false)
     if (!key) {
       throw new MedusaError(MedusaError.Types.INVALID_DATA, `Invalid filename: ${fileData.filename}`)
     }

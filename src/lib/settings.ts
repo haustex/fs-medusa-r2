@@ -76,6 +76,12 @@ export type R2ProviderOptions = {
   connection_timeout_ms?: number
   /** Default 30000. */
   request_timeout_ms?: number
+  /**
+   * Slugify the names of new uploads in the object key (lowercase, accents stripped, spaces/underscores → "-",
+   * ULID and extension kept): "Kels Mangkuk.WEBP" → "kels-mangkuk-<ulid>.webp". Default true; false keeps the
+   * original name (keys as before 0.2.4). Existing objects are never renamed.
+   */
+  slugify?: boolean
 }
 
 export type R2Settings = {

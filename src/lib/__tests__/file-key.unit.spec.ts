@@ -1,4 +1,4 @@
-import { buildObjectKey, buildPresignedKey, decodeFileContent, encodeKeyForUrl, publicUrlFor, repairFilename, sanitizeFilePath } from "../file-key"
+import { buildObjectKey, buildPresignedKey, decodeFileContent, encodeKeyForUrl, publicUrlFor, repairFilename, sanitizeFilePath, slugifySegment } from "../file-key"
 
 describe("sanitizeFilePath", () => {
   it("drops leading slashes, traversal and dot segments", () => {
@@ -23,11 +23,30 @@ describe("repairFilename", () => {
   })
 })
 
+describe("slugifySegment", () => {
+  it("lowercases, strips accents and turns separators into one dash", () => {
+    expect(slugifySegment("Kels- Mangkuk Kayu_Jati")).toBe("kels-mangkuk-kayu-jati")
+    expect(slugifySegment("Talenan Jati #1 – ukuran 30×20 (tes) ñ 日本")).toBe("talenan-jati-1-ukuran-30-20-tes-n")
+    expect(slugifySegment("Café Crème.v2")).toBe("cafe-creme.v2")
+    expect(slugifySegment("  --hello--  ")).toBe("hello")
+    expect(slugifySegment("日本")).toBe("file")
+    expect(slugifySegment("日本", "")).toBe("")
+  })
+})
+
 describe("buildObjectKey", () => {
-  it("adds the prefix, keeps the directory and puts the id before the extension", () => {
-    expect(buildObjectKey("medusa/", "products/talenan jati.PNG", "01ABC")).toBe("medusa/products/talenan jati-01ABC.PNG")
+  it("slugifies directory, name and extension, keeps the id before the extension", () => {
+    expect(buildObjectKey("medusa/", "Products/talenan jati.PNG", "01ABC")).toBe("medusa/products/talenan-jati-01ABC.png")
+    expect(buildObjectKey("", "kels- mangkuk kayu jati.webp", "ID")).toBe("kels-mangkuk-kayu-jati-ID.webp")
+    expect(buildObjectKey("", "Talenan – 30×20 ñ 日本.png", "ID")).toBe("talenan-30-20-n-ID.png")
+    expect(buildObjectKey("", "日本.png", "ID")).toBe("file-ID.png")
     expect(buildObjectKey("", "a.webp", "ID")).toBe("a-ID.webp")
     expect(buildObjectKey("", "noext", "ID")).toBe("noext-ID")
+    expect(buildObjectKey("", "archive.tar.gz", "ID")).toBe("archive.tar-ID.gz")
+  })
+  it("keeps the original name with slugify off (keys as before 0.2.4)", () => {
+    expect(buildObjectKey("medusa/", "products/talenan jati.PNG", "01ABC", false)).toBe("medusa/products/talenan jati-01ABC.PNG")
+    expect(buildObjectKey("", "Talenan – 30×20 ñ 日本.png", "ID", false)).toBe("Talenan – 30×20 ñ 日本-ID.png")
   })
   it("refuses names that sanitize to nothing", () => {
     expect(buildObjectKey("p/", "../..")).toBeNull()
